@@ -183,7 +183,7 @@ export default function App() {
   const [bandError, setBandError] = useState('');
   const [activity, setActivity] = useState<Activity>({
     status: 'idle',
-    message: 'Waiting for a musician...',
+    message: 'Waiting for a musician or group...',
     completed: 0,
     total: 0,
   });
@@ -243,7 +243,7 @@ export default function App() {
         setBandsLoading(false);
         setActivity({
           status: 'idle',
-          message: 'Waiting for a musician...',
+          message: 'Waiting for a musician or group...',
           completed: 0,
           total: 0,
         });
@@ -267,21 +267,32 @@ export default function App() {
         for (let i = 0; i < selected.length; i++) {
           if (cancelled) return;
 
+          const selectedArtist = selected[i];
+
           setActivity({
             status: 'running',
-            message: `Loading relationships for ${selected[i].name}...`,
+            message:
+              selectedArtist.type === 'Group'
+                ? `Using ${selectedArtist.name} as a selected group...`
+                : `Loading relationships for ${selectedArtist.name}...`,
             completed: i,
             total: selected.length,
           });
 
           if (i > 0) await wait(1100);
 
-          const data = await fetchArtist(selected[i].id);
-          artistBandLists.push(getBands(data));
+          // A selected group is already a matching band.
+          // A selected person contributes the bands they belong to.
+          if (selectedArtist.type === 'Group') {
+            artistBandLists.push([selectedArtist]);
+          } else {
+            const data = await fetchArtist(selectedArtist.id);
+            artistBandLists.push(getBands(data));
+          }
 
           setActivity({
             status: 'running',
-            message: `Loaded relationships for ${selected[i].name}.`,
+            message: `Processed ${selectedArtist.name}.`,
             completed: i + 1,
             total: selected.length,
           });
@@ -439,14 +450,14 @@ export default function App() {
 
       <section className="search-section">
         <h1>Discover musical connections.</h1>
-        <p>Find the bands that connect your favorite musicians.</p>
+        <p>Find bands and explore their members and history.</p>
 
         <div className="search-box">
           <span>⌕</span>
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search for a musician..."
+            placeholder="Search for a musician or group..."
           />
         </div>
 
@@ -478,12 +489,12 @@ export default function App() {
       </section>
 
       <section className="selected-section">
-        <h2>Selected musicians</h2>
+        <h2>Selected artists and groups</h2>
 
         <div className="tags">
           {selected.length === 0 && (
             <span className="empty">
-              Your selected musicians will appear here.
+              Your selected musicians and groups will appear here.
             </span>
           )}
 
@@ -502,7 +513,13 @@ export default function App() {
 
       <section className="results">
         <div className="results-heading">
-          <h2>{selected.length > 1 ? 'Common bands' : 'Connected bands'}</h2>
+          <h2>
+            {selected.length === 1 && selected[0].type === 'Group'
+              ? 'Selected group'
+              : selected.length > 1
+                ? 'Common bands'
+                : 'Connected bands'}
+          </h2>
           {bands.length > 0 && (
             <span className="result-count">
               {bands.length} {bands.length === 1 ? 'band' : 'bands'}
