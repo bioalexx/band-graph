@@ -187,7 +187,7 @@ export default function App() {
   const [GroupError, setGroupError] = useState('');
   const [activity, setActivity] = useState<Activity>({
     status: 'idle',
-    message: 'Waiting for a musician...',
+    message: 'Waiting for an Artist...',
     completed: 0,
     total: 0,
   });
@@ -237,8 +237,6 @@ export default function App() {
   }, [search]);
 
   // Find Groups shared by all selected musicians
-
-  // Find Groups shared by all selected musicians
   useEffect(() => {
     let cancelled = false;
 
@@ -249,7 +247,7 @@ export default function App() {
         setGroupsLoading(false);
         setActivity({
           status: 'idle',
-          message: 'Waiting for a musician...',
+          message: 'Waiting for an Artist...',
           completed: 0,
           total: 0,
         });
@@ -442,20 +440,18 @@ export default function App() {
           ◉ <span>BandGraph</span>
         </div>
         <div className="subtitle">
-          Explore the connections between musicians
+          Discover musical connections.
         </div>
       </header>
 
       <section className="search-section">
-        <h1>Discover musical connections.</h1>
-        <p>Find the Groups that connect your favorite musicians.</p>
-
+        
         <div className="search-box">
           <span>⌕</span>
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search for a musician..."
+            placeholder="Search for an Artist or a Band"
           />
         </div>
 
@@ -487,12 +483,12 @@ export default function App() {
       </section>
 
       <section className="selected-section">
-        <h2>Selected musicians</h2>
+        <h2>Selected Artists or Band</h2>
 
         <div className="tags">
           {selected.length === 0 && (
             <span className="empty">
-              Your selected musicians will appear here.
+              Your selected Artists or Bands will appear here.
             </span>
           )}
 
@@ -511,7 +507,7 @@ export default function App() {
 
       <section className="results">
         <div className="results-heading">
-          <h2>{selected.length > 1 ? 'Common Groups' : 'Connected Groups'}</h2>
+          <h2>{selected.length > 1 ? 'Common Groups' : 'Bands and Artists'}</h2>
           {Groups.length > 0 && (
             <span className="result-count">
               {Groups.length} {Groups.length === 1 ? 'Group' : 'Groups'}
@@ -742,7 +738,7 @@ export default function App() {
           ))}
 
           {selected.length === 0 && (
-            <p className="empty">Select a musician to start exploring.</p>
+            <p className="empty">Select an artist to start exploring.</p>
           )}
         </div>
 
@@ -754,7 +750,7 @@ export default function App() {
             />
           ) : (
             <p className="empty">
-              Select a musician or Group to explore the graph.
+              Select an Artist or Group to explore the graph.
             </p>
           ))}
       </section>
