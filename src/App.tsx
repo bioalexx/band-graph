@@ -188,7 +188,7 @@ export default function App() {
   const [GroupError, setGroupError] = useState('');
   const [activity, setActivity] = useState<Activity>({
     status: 'idle',
-    message: 'Waiting for a musician...',
+    message: 'Waiting for a musician or group...',
     completed: 0,
     total: 0,
   });
@@ -250,7 +250,7 @@ export default function App() {
         setGroupsLoading(false);
         setActivity({
           status: 'idle',
-          message: 'Waiting for a musician...',
+          message: 'Waiting for a musician or group...',
           completed: 0,
           total: 0,
         });
@@ -274,25 +274,35 @@ export default function App() {
         for (let i = 0; i < selected.length; i++) {
           if (cancelled) return;
 
+          const selectedArtist = selected[i];
+
           setActivity({
             status: 'running',
-            message: `Loading relationships for ${selected[i].name}...`,
+            message:
+              selectedArtist.type === 'Group'
+                ? `Using ${selectedArtist.name} as a selected group...`
+                : `Loading relationships for ${selectedArtist.name}...`,
             completed: i,
             total: selected.length,
           });
 
           if (i > 0) await wait(1100);
 
-          const data = await fetchArtist(selected[i].id);
-          artistGroupLists.push(
-            selected[i].type === 'Group'
-              ? [selected[i]]
-              : getGroups(data)
-          );
+
+
+          // A selected group is already a matching band.
+          // A selected person contributes the bands they belong to.
+          if (selectedArtist.type === 'Group') {
+            artistBandLists.push([selectedArtist]);
+          } else {
+            const data = await fetchArtist(selectedArtist.id);
+            artistBandLists.push(getBands(data));
+          }
+
 
           setActivity({
             status: 'running',
-            message: `Loaded relationships for ${selected[i].name}.`,
+            message: `Processed ${selectedArtist.name}.`,
             completed: i + 1,
             total: selected.length,
           });
@@ -439,25 +449,23 @@ export default function App() {
 
   return (
     <main className="app">
-      <header className="header">
-        <div className="logo">
-          ◉ <span>BandGraph</span>
-        </div>
-        <div className="subtitle">
-          Explore the connections between musicians
-        </div>
-      </header>
+<header className="header">
+  <div className="logo">
+    ◉ <span>BandGraph</span>
+  </div>
+</header>
 
       <section className="search-section">
-        <h1>Discover musical connections.</h1>
-        <p>Find the Groups that connect your favorite musicians.</p>
+
+
+      <h1>Explore the links between Bands and Artists</h1>
 
         <div className="search-box">
           <span>⌕</span>
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search for a musician..."
+            placeholder="Search for a musician or group..."
           />
         </div>
 
@@ -489,12 +497,12 @@ export default function App() {
       </section>
 
       <section className="selected-section">
-        <h2>Selected musicians</h2>
+        <h2>Selected artists and groups</h2>
 
         <div className="tags">
           {selected.length === 0 && (
             <span className="empty">
-              Your selected musicians will appear here.
+              Your selected musicians and groups will appear here.
             </span>
           )}
 
@@ -513,8 +521,16 @@ export default function App() {
 
       <section className="results">
         <div className="results-heading">
-          <h2>{selected.length > 1 ? 'Common Groups' : 'Connected Groups'}</h2>
-          {Groups.length > 0 && (
+
+          <h2>
+            {selected.length === 1 && selected[0].type === 'Group'
+              ? 'Selected group'
+              : selected.length > 1
+                ? 'Common bands'
+                : 'Connected bands'}
+          </h2>
+          {bands.length > 0 && (
+
             <span className="result-count">
               {Groups.length} {Groups.length === 1 ? 'Group' : 'Groups'}
             </span>
@@ -724,7 +740,7 @@ export default function App() {
       )}
       </section>
 
-      <footer>BandGraph · Explore the music universe</footer>
+
     </main>
   );
 }

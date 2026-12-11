@@ -522,6 +522,7 @@ footer {
   box-shadow: 0 0 10px rgba(145, 123, 255, 0.22);
 }
 
+
 /* List / Graph view selector */
 
 .view-toggle {
@@ -676,5 +677,36 @@ footer {
 @media (max-width: 600px) {
   .graph-canvas svg {
     min-width: 520px;
+=======
+
+/* Interface cleanup */
+
+.app {
+  padding-top: 24px;
+}
+
+.header {
+  padding-bottom: 18px;
+  border-bottom: none;
+}
+
+.search-section {
+  margin: 42px auto 50px;
+}
+
+.selected-section {
+  border-top: none;
+  padding-top: 18px;
+}
+
+.subtitle,
+.search-section p {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .search-section {
+    margin: 35px auto 40px;
+ 
   }
 }
