@@ -244,8 +244,8 @@ export default function GraphView({
           <strong>Relationship graph</strong>
           <span>
             {root.type === 'Group'
-              ? 'Members and their other Groups'
-              : 'Groups and their members'}
+              ? 'Members and their other Bands'
+              : 'Bands and their members'}
           </span>
         </div>
         <span className="graph-root-type">{root.type === 'Group' ? 'Band' : root.type || 'Artist'}</span>
@@ -258,7 +258,7 @@ export default function GraphView({
       )}
       {data.error && <p className="graph-status graph-error">{data.error}</p>}
       {!data.loading && !data.error && data.satellites.length === 0 && (
-        <p className="graph-status">No related artists or Groups found.</p>
+        <p className="graph-status">No related Artists or Bands found.</p>
       )}
 
       <div className="graph-canvas">
@@ -357,7 +357,7 @@ export default function GraphView({
 
       <p className="graph-hint">
         Select any satellite to move it to the center of the graph. The dots
-        around each satellite show the number of related artists or Groups.
+        around each satellite show the number of related Artists or Bands.
       </p>
     </section>
   );
