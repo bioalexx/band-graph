@@ -34,7 +34,7 @@ The project is built with:
 - **MusicBrainz API** — Music metadata and artist relationships.
 
 - **GitHub** — Source code, version control and hosting through GitHub Pages.
-- ChatGPT — Vive coding !
+- ChatGPT — Vibe coding !
 
 ## Credits & data
 
@@ -49,6 +49,6 @@ More information:
 - [MusicBrainz](https://musicbrainz.org/)
 - [MusicBrainz API documentation](https://musicbrainz.org/doc/MusicBrainz_API)
 
-## A work in progress
+## BandGraph is a personal project, only built for fun.
 
-BandGraph is a personal project, built for fun.
+
