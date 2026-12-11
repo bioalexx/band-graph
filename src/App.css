@@ -424,7 +424,7 @@ footer {
   color: #8fa4ff;
   font-weight: 700;
 }
-/* BandGraph chronological timeline */
+/* groupGraph chronological timeline */
 .band-meta {
   display: flex;
   align-items: center;
@@ -523,6 +523,162 @@ footer {
 }
 
 
+/* List / Graph view selector */
+
+.view-toggle {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 0 24px;
+  padding: 5px;
+  background: #171b28;
+  border: 1px solid #30364c;
+  border-radius: 12px;
+  width: fit-content;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.view-toggle button {
+  border: 0;
+  border-radius: 8px;
+  padding: 9px 24px;
+  background: transparent;
+  color: #929ab2;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.view-toggle button.active {
+  background: #403c70;
+  color: #e6e4ff;
+}
+
+/* groupGraph relationship graph */
+
+.graph-view {
+  width: 100%;
+  min-width: 0;
+}
+
+.graph-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.graph-toolbar strong,
+.graph-toolbar span {
+  display: block;
+}
+
+.graph-toolbar strong {
+  color: #e6e8f2;
+  font-size: 14px;
+}
+
+.graph-toolbar div span {
+  color: #858ca3;
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.graph-root-type {
+  color: #b9ea99;
+  font-size: 11px;
+}
+
+.graph-status,
+.graph-hint {
+  color: #929ab2;
+  font-size: 12px;
+  text-align: center;
+}
+
+.graph-error {
+  color: #ff8585;
+}
+
+.graph-canvas {
+  width: 100%;
+  overflow: auto;
+  border: 1px solid #30364c;
+  border-radius: 14px;
+  background: radial-gradient(circle at center, #202641 0%, #111522 75%);
+}
+
+.graph-canvas svg {
+  display: block;
+  width: 100%;
+  min-width: 560px;
+  height: auto;
+}
+
+.graph-edge {
+  stroke: #7772d4;
+  stroke-width: 1.6;
+  opacity: 0.65;
+}
+
+.graph-satellite {
+  cursor: pointer;
+  outline: none;
+}
+
+.graph-satellite-circle {
+  fill: #292747;
+  stroke: #a9a8ff;
+  stroke-width: 1.8;
+  transition: fill 0.2s, stroke 0.2s;
+}
+
+.graph-satellite:hover .graph-satellite-circle,
+.graph-satellite:focus .graph-satellite-circle {
+  fill: #403c70;
+  stroke: #b9ea99;
+  stroke-width: 2.5;
+}
+
+.graph-satellite-label {
+  fill: #f0f1f7;
+  text-anchor: middle;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.graph-count-dot {
+  fill: #b9ea99;
+  stroke: #111522;
+  stroke-width: 0.7;
+  pointer-events: none;
+}
+
+.graph-center-circle {
+  fill: #514b91;
+  stroke: #b9ea99;
+  stroke-width: 3;
+  filter: drop-shadow(0 0 12px #9994ff55);
+}
+
+.graph-center-label {
+  fill: #ffffff;
+  text-anchor: middle;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.graph-hint {
+  margin-top: 14px;
+  line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+  .graph-canvas svg {
+    min-width: 520px;
+=======
+
 /* Interface cleanup */
 
 .app {
@@ -551,5 +707,6 @@ footer {
 @media (max-width: 600px) {
   .search-section {
     margin: 35px auto 40px;
+ 
   }
 }
