@@ -521,3 +521,35 @@ footer {
   background: linear-gradient(90deg, #7666dc, #a18bff);
   box-shadow: 0 0 10px rgba(145, 123, 255, 0.22);
 }
+
+
+/* Interface cleanup */
+
+.app {
+  padding-top: 24px;
+}
+
+.header {
+  padding-bottom: 18px;
+  border-bottom: none;
+}
+
+.search-section {
+  margin: 42px auto 50px;
+}
+
+.selected-section {
+  border-top: none;
+  padding-top: 18px;
+}
+
+.subtitle,
+.search-section p {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .search-section {
+    margin: 35px auto 40px;
+  }
+}

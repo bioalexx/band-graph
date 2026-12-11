@@ -439,18 +439,14 @@ export default function App() {
 
   return (
     <main className="app">
-      <header className="header">
-        <div className="logo">
-          ◉ <span>BandGraph</span>
-        </div>
-        <div className="subtitle">
-          Explore the connections between musicians
-        </div>
-      </header>
+<header className="header">
+  <div className="logo">
+    ◉ <span>BandGraph</span>
+  </div>
+</header>
 
       <section className="search-section">
-        <h1>Discover musical connections.</h1>
-        <p>Find bands and explore their members and history.</p>
+      <h1>Explore the links between Bands and Artists</h1>
 
         <div className="search-box">
           <span>⌕</span>
@@ -701,7 +697,7 @@ export default function App() {
         )}
       </section>
 
-      <footer>BandGraph · Explore the music universe</footer>
+
     </main>
   );
 }
