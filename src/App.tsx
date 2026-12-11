@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import './App.css';
+import GraphView from './GraphView';
 
 const API = 'https://musicbrainz.org/ws/2';
 
@@ -36,7 +37,7 @@ type ArtistResponse = Artist & {
   relations?: Relation[];
 };
 
-type Band = Artist & {
+type Group = Artist & {
   beginDate?: string;
   members: Member[];
 };
@@ -97,16 +98,17 @@ async function fetchArtist(id: string): Promise<ArtistResponse> {
   return response.json();
 }
 
-function getBands(artist: ArtistResponse): Artist[] {
+function getGroups(artist: ArtistResponse): Artist[] {
   return (artist.relations || [])
     .filter(
       (relation) =>
-        relation.type === 'member of band' && relation.artist?.type === 'Group'
+        relation.type === 'member of band' &&
+        relation.artist?.type === 'Group'
     )
     .map((relation) => relation.artist!)
     .filter(
-      (band, index, array) =>
-        array.findIndex((item) => item.id === band.id) === index
+      (group, index, array) =>
+        array.findIndex((item) => item.id === group.id) === index
     );
 }
 
@@ -145,14 +147,17 @@ function yearFromDate(date?: string): number | null {
 function formatYear(date?: string): string {
   return yearFromDate(date)?.toString() || 'Unknown';
 }
-
-function getTimelineScale(band: Band) {
+function displayArtistType(type?: string): string {
+  if (type === 'Group') return 'Band';
+  return type || 'Artist';
+}
+function getTimelineScale(group: group) {
   const knownStartYears = [
-    yearFromDate(band.beginDate),
-    ...band.members.map((member) => yearFromDate(member.beginDate)),
+    yearFromDate(group.beginDate),
+    ...group.members.map((member) => yearFromDate(member.beginDate)),
   ].filter((year): year is number => year !== null);
 
-  const knownEndYears = band.members
+  const knownEndYears = group.members
     .map((member) => yearFromDate(member.endDate))
     .filter((year): year is number => year !== null);
 
@@ -160,7 +165,7 @@ function getTimelineScale(band: Band) {
   const startYear = knownStartYears.length
     ? Math.min(...knownStartYears)
     : currentYear - 10;
-  const hasOngoingMember = band.members.some(
+  const hasOngoingMember = group.members.some(
     (member) => !member.endDate && !member.ended
   );
   const endYear = Math.max(
@@ -176,17 +181,19 @@ export default function App() {
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<Artist[]>([]);
   const [results, setResults] = useState<Artist[]>([]);
-  const [bands, setBands] = useState<Band[]>([]);
+  const [Groups, setGroups] = useState<Group[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
-  const [bandsLoading, setBandsLoading] = useState(false);
+  const [GroupsLoading, setGroupsLoading] = useState(false);
   const [error, setError] = useState('');
-  const [bandError, setBandError] = useState('');
+  const [GroupError, setGroupError] = useState('');
   const [activity, setActivity] = useState<Activity>({
     status: 'idle',
     message: 'Waiting for a musician...',
     completed: 0,
     total: 0,
   });
+  const [viewMode, setViewMode] = useState<'list' | 'graph'>('list');
+  const [graphRoot, setGraphRoot] = useState<Artist | null>(null);
 
   // Search artists
   useEffect(() => {
@@ -230,17 +237,17 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [search]);
 
-  // Find bands shared by all selected musicians
+  // Find Groups shared by all selected musicians
 
-  // Find bands shared by all selected musicians
+  // Find Groups shared by all selected musicians
   useEffect(() => {
     let cancelled = false;
 
-    async function discoverBands() {
+    async function discoverGroups() {
       if (selected.length === 0) {
-        setBands([]);
-        setBandError('');
-        setBandsLoading(false);
+        setGroups([]);
+        setGroupError('');
+        setGroupsLoading(false);
         setActivity({
           status: 'idle',
           message: 'Waiting for a musician...',
@@ -250,9 +257,9 @@ export default function App() {
         return;
       }
 
-      setBandsLoading(true);
-      setBandError('');
-      setBands([]);
+      setGroupsLoading(true);
+      setGroupError('');
+      setGroups([]);
 
       setActivity({
         status: 'running',
@@ -262,7 +269,7 @@ export default function App() {
       });
 
       try {
-        const artistBandLists: Artist[][] = [];
+        const artistGroupLists: Artist[][] = [];
 
         for (let i = 0; i < selected.length; i++) {
           if (cancelled) return;
@@ -277,7 +284,11 @@ export default function App() {
           if (i > 0) await wait(1100);
 
           const data = await fetchArtist(selected[i].id);
-          artistBandLists.push(getBands(data));
+          artistGroupLists.push(
+            selected[i].type === 'Group'
+              ? [selected[i]]
+              : getGroups(data)
+          );
 
           setActivity({
             status: 'running',
@@ -289,86 +300,86 @@ export default function App() {
 
         if (cancelled) return;
 
-        const commonBands = artistBandLists[0].filter((band) =>
-          artistBandLists.every((list) =>
-            list.some((item) => item.id === band.id)
+        const commonGroups = artistGroupLists[0].filter((group) =>
+          artistGroupLists.every((list) =>
+            list.some((item) => item.id === group.id)
           )
         );
 
-        const uniqueBands = commonBands.filter(
-          (band, index, array) =>
-            array.findIndex((item) => item.id === band.id) === index
+        const uniqueGroups = commonGroups.filter(
+          (group, index, array) =>
+            array.findIndex((item) => item.id === group.id) === index
         );
 
-        if (uniqueBands.length === 0) {
+        if (uniqueGroups.length === 0) {
           setActivity({
             status: 'done',
-            message: 'Finished. No matching bands found.',
+            message: 'Finished. No matching Groups found.',
             completed: 0,
             total: 0,
           });
-          setBands([]);
+          setGroups([]);
           return;
         }
 
         setActivity({
           status: 'running',
-          message: `Found ${uniqueBands.length} matching bands. Loading members...`,
+          message: `Found ${uniqueGroups.length} matching Groups. Loading members...`,
           completed: 0,
-          total: uniqueBands.length,
+          total: uniqueGroups.length,
         });
 
-        const detailedBands: Band[] = [];
+        const detailedGroups: Group[] = [];
 
-        for (let i = 0; i < uniqueBands.length; i++) {
+        for (let i = 0; i < uniqueGroups.length; i++) {
           if (cancelled) return;
 
           setActivity({
             status: 'running',
-            message: `Loading members of ${uniqueBands[i].name}...`,
+            message: `Loading members of ${uniqueGroups[i].name}...`,
             completed: i,
-            total: uniqueBands.length,
+            total: uniqueGroups.length,
           });
 
           await wait(1100);
 
           try {
-            const details = await fetchArtist(uniqueBands[i].id);
+            const details = await fetchArtist(uniqueGroups[i].id);
 
-            detailedBands.push({
-              ...uniqueBands[i],
+            detailedGroups.push({
+              ...uniqueGroups[i],
               beginDate:
                 details['life-span']?.begin ||
-                uniqueBands[i]['life-span']?.begin,
+                uniqueGroups[i]['life-span']?.begin,
               members: getMembers(details),
             });
           } catch (err) {
             console.error(
-              `Unable to load members of ${uniqueBands[i].name}:`,
+              `Unable to load members of ${uniqueGroups[i].name}:`,
               err
             );
 
-            detailedBands.push({
-              ...uniqueBands[i],
-              beginDate: uniqueBands[i]['life-span']?.begin,
+            detailedGroups.push({
+              ...uniqueGroups[i],
+              beginDate: uniqueGroups[i]['life-span']?.begin,
               members: [],
             });
           }
 
           if (cancelled) return;
 
-          setBands([...detailedBands]);
+          setGroups([...detailedGroups]);
 
           setActivity({
             status: 'running',
-            message: `Processed ${uniqueBands[i].name}.`,
+            message: `Processed ${uniqueGroups[i].name}.`,
             completed: i + 1,
-            total: uniqueBands.length,
+            total: uniqueGroups.length,
           });
         }
 
         if (!cancelled) {
-          detailedBands.sort((a, b) => {
+          detailedGroups.sort((a, b) => {
             const yearA = yearFromDate(a.beginDate);
             const yearB = yearFromDate(b.beginDate);
             if (yearA === null && yearB === null) return a.name.localeCompare(b.name);
@@ -376,12 +387,12 @@ export default function App() {
             if (yearB === null) return -1;
             return yearA - yearB;
           });
-          setBands(detailedBands);
+          setGroups(detailedGroups);
           setActivity({
             status: 'done',
-            message: `Finished! ${detailedBands.length} bands processed.`,
-            completed: detailedBands.length,
-            total: detailedBands.length,
+            message: `Finished! ${detailedGroups.length} Groups processed.`,
+            completed: detailedGroups.length,
+            total: detailedGroups.length,
           });
         }
       } catch (err) {
@@ -389,9 +400,9 @@ export default function App() {
           const message =
             err instanceof Error
               ? err.message
-              : 'Unable to load band relationships.';
+              : 'Unable to load Group relationships.';
 
-          setBandError(message);
+          setGroupError(message);
           setActivity({
             status: 'error',
             message: `Error: ${message}`,
@@ -400,11 +411,11 @@ export default function App() {
           });
         }
       } finally {
-        if (!cancelled) setBandsLoading(false);
+        if (!cancelled) setGroupsLoading(false);
       }
     }
 
-    discoverBands();
+    discoverGroups();
 
     return () => {
       cancelled = true;
@@ -439,7 +450,7 @@ export default function App() {
 
       <section className="search-section">
         <h1>Discover musical connections.</h1>
-        <p>Find the bands that connect your favorite musicians.</p>
+        <p>Find the Groups that connect your favorite musicians.</p>
 
         <div className="search-box">
           <span>⌕</span>
@@ -467,7 +478,7 @@ export default function App() {
                 <button key={artist.id} onClick={() => addArtist(artist)}>
                   <strong>{artist.name}</strong>
                   <span className="artist-info">
-                    {artist.type || 'Artist'}
+                    {displayArtistType(artist.type)}
                     {artist.country ? ` · ${artist.country}` : ''}
                     {artist.disambiguation ? ` · ${artist.disambiguation}` : ''}
                   </span>
@@ -502,13 +513,31 @@ export default function App() {
 
       <section className="results">
         <div className="results-heading">
-          <h2>{selected.length > 1 ? 'Common bands' : 'Connected bands'}</h2>
-          {bands.length > 0 && (
+          <h2>{selected.length > 1 ? 'Common Groups' : 'Connected Groups'}</h2>
+          {Groups.length > 0 && (
             <span className="result-count">
-              {bands.length} {bands.length === 1 ? 'band' : 'bands'}
+              {Groups.length} {Groups.length === 1 ? 'Group' : 'Groups'}
             </span>
           )}
         </div>
+        <div className="view-toggle">
+  <button
+    className={viewMode === 'list' ? 'active' : ''}
+    onClick={() => setViewMode('list')}
+  >
+    List
+  </button>
+  <button
+    className={viewMode === 'graph' ? 'active' : ''}
+    onClick={() => {
+      setGraphRoot(selected[selected.length - 1] || null);
+      setViewMode('graph');
+    }}
+  >
+    Graph
+  </button>
+</div>
+<div className="list-results" hidden={viewMode !== 'list'}>
 
         {selected.length > 0 && (
           <div className="activity-panel">
@@ -552,32 +581,32 @@ export default function App() {
           </div>
         )}
 
-        {bandsLoading && (
-          <p className="empty">Discovering band connections...</p>
+        {GroupsLoading && (
+          <p className="empty">Discovering Group connections...</p>
         )}
 
-        {bandError && <p className="suggestion-status error">{bandError}</p>}
+        {GroupError && <p className="suggestion-status error">{GroupError}</p>}
 
-        {!bandsLoading &&
-          !bandError &&
+        {!GroupsLoading &&
+          !GroupError &&
           selected.length > 0 &&
-          bands.length === 0 && (
-            <p className="empty">No common bands found in MusicBrainz.</p>
+          Groups.length === 0 && (
+            <p className="empty">No common Groups found in MusicBrainz.</p>
           )}
 
-        {bands.map((band) => (
-          <article className="band-card" key={band.id}>
-            <div className="band-header">
-              <div className="band-icon">♫</div>
-              <div className="band-info">
-                <h3>{band.name}</h3>
+        {Groups.map((group) => (
+          <article className="Group-card" key={group.id}>
+            <div className="Group-header">
+              <div className="Group-icon">♫</div>
+              <div className="Group-info">
+                <h3>{group.name}</h3>
                 <span>
-                  {band.country || 'Country unknown'}
-                  {band.type ? ` · ${band.type}` : ''}
+                  {group.country || 'Country unknown'}
+                  {group.type ? ` · ${displayArtistType(group.type)}` : ''}
                 </span>
               </div>
               <a
-                href={`https://musicbrainz.org/artist/${band.id}`}
+                href={`https://musicbrainz.org/artist/${group.id}`}
                 target="_blank"
                 rel="noreferrer"
                 className="mb-link"
@@ -586,12 +615,12 @@ export default function App() {
               </a>
             </div>
 
-            <div className="band-meta">
-              <span className="band-founded">
-                Formed <strong>{formatYear(band.beginDate)}</strong>
+            <div className="Group-meta">
+              <span className="Group-founded">
+                Formed <strong>{formatYear(group.beginDate)}</strong>
               </span>
               <a
-                href={`https://musicbrainz.org/artist/${band.id}`}
+                href={`https://musicbrainz.org/artist/${group.id}`}
                 target="_blank"
                 rel="noreferrer"
                 className="timeline-source"
@@ -600,24 +629,24 @@ export default function App() {
               </a>
             </div>
 
-            {band.members.some((member) => yearFromDate(member.beginDate) !== null) && (
+            {group.members.some((member) => yearFromDate(member.beginDate) !== null) && (
               <div className="presence-timeline">
                 <div className="timeline-heading">
                   <span className="members-label">MEMBERSHIP TIMELINE</span>
                   <span className="timeline-range">
-                    {getTimelineScale(band).startYear} — {getTimelineScale(band).endYear}
+                    {getTimelineScale(group).startYear} — {getTimelineScale(group).endYear}
                   </span>
                 </div>
 
                 <div className="timeline-axis">
-                  <span>{getTimelineScale(band).startYear}</span>
-                  <span>{Math.round((getTimelineScale(band).startYear + getTimelineScale(band).endYear) / 2)}</span>
-                  <span>{getTimelineScale(band).endYear}</span>
+                  <span>{getTimelineScale(group).startYear}</span>
+                  <span>{Math.round((getTimelineScale(group).startYear + getTimelineScale(group).endYear) / 2)}</span>
+                  <span>{getTimelineScale(group).endYear}</span>
                 </div>
 
                 <div className="timeline-rows">
-                  {band.members.map((member) => {
-                    const scale = getTimelineScale(band);
+                  {group.members.map((member) => {
+                    const scale = getTimelineScale(group);
                     const startYear = yearFromDate(member.beginDate);
                     const endYear = yearFromDate(member.endDate) ??
                       (member.ended ? null : new Date().getFullYear());
@@ -652,25 +681,22 @@ export default function App() {
                 </div>
               </div>
             )}
-
-            <div className="band-members">
+            <div className="Group-members">
               <span className="members-label">MEMBERS</span>
-              {band.members.length > 0 ? (
+              {group.members.length > 0 ? (
                 <div className="member-list">
-                  
-{band.members.map(member => (
-  <button
-    type="button"
-    className="member-chip"
-    key={member.id}
-    onClick={() => addArtist(member)}
-    title={`Explore ${member.name}`}
-  >
-    {member.name}
-    <span className="member-add">+</span>
-  </button>
-))}
-
+                  {group.members.map((member) => (
+                    <button
+                      type="button"
+                      className="member-chip"
+                      key={member.id}
+                      onClick={() => addArtist(member)}
+                      title={`Explore ${member.name}`}
+                    >
+                      {member.name}
+                      <span className="member-add">+</span>
+                    </button>
+                  ))}
                 </div>
               ) : (
                 <span className="empty">No member details available.</span>
@@ -682,6 +708,20 @@ export default function App() {
         {selected.length === 0 && (
           <p className="empty">Select a musician to start exploring.</p>
         )}
+      </div>
+
+      {viewMode === 'graph' && (
+        graphRoot ? (
+          <GraphView
+            root={graphRoot}
+            onSelect={(artist) => setGraphRoot(artist)}
+          />
+        ) : (
+          <p className="empty">
+            Select a musician or Group to explore the graph.
+          </p>
+        )
+      )}
       </section>
 
       <footer>BandGraph · Explore the music universe</footer>
