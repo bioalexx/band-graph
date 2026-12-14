@@ -10,6 +10,7 @@ type Artist = {
   type?: string;
   country?: string;
   disambiguation?: string;
+  imageUrl?: string;
   'life-span'?: {
     begin?: string;
     end?: string;
@@ -31,6 +32,9 @@ type Relation = {
   begin?: string;
   end?: string;
   ended?: boolean;
+  url?: {
+    resource?: string;
+  };
 };
 
 type ArtistResponse = Artist & {
@@ -88,7 +92,7 @@ function musicBrainzFetch(url: string): Promise<Response> {
 
 async function fetchArtist(id: string): Promise<ArtistResponse> {
   const response = await musicBrainzFetch(
-    `${API}/artist/${id}?inc=artist-rels&fmt=json`
+    `${API}/artist/${id}?inc=artist-rels+url-rels&fmt=json`
   );
 
   if (!response.ok) {
@@ -96,6 +100,103 @@ async function fetchArtist(id: string): Promise<ArtistResponse> {
   }
 
   return response.json();
+}
+
+
+async function fetchWikipediaImage(artist: ArtistResponse | Artist): Promise<string | undefined> {
+  const wikipediaRelation =
+    'relations' in artist
+      ? artist.relations?.find(
+          (relation) =>
+            relation.type?.toLowerCase().includes('wikipedia') &&
+            relation.url?.resource
+        )
+      : undefined;
+
+  const fetchThumbnail = async (
+    origin: string,
+    title?: string
+  ): Promise<string | undefined> => {
+    if (!title) return undefined;
+
+    try {
+      const params = new URLSearchParams({
+        action: 'query',
+        format: 'json',
+        origin: '*',
+        prop: 'pageimages',
+        piprop: 'thumbnail',
+        pithumbsize: '500',
+        redirects: '1',
+        titles: title,
+      });
+      const response = await fetch(`${origin}/w/api.php?${params}`);
+      if (!response.ok) return undefined;
+
+      const data = await response.json();
+      const pages = Object.values(data.query?.pages || {}) as Array<{
+        thumbnail?: { source?: string };
+      }>;
+      return pages.find((page) => page.thumbnail?.source)?.thumbnail?.source;
+    } catch {
+      return undefined;
+    }
+  };
+
+  // First try the exact Wikipedia page linked from MusicBrainz.
+  if (wikipediaRelation?.url?.resource) {
+    try {
+      const wikipediaUrl = new URL(wikipediaRelation.url.resource);
+      const title = wikipediaUrl.pathname.split('/wiki/')[1];
+      if (title) {
+        const image = await fetchThumbnail(
+          wikipediaUrl.origin,
+          decodeURIComponent(title).replace(/_/g, ' ')
+        );
+        if (image) return image;
+      }
+    } catch {
+      // Continue with a name-based Wikipedia search.
+    }
+  }
+
+  // Many MusicBrainz entries have no Wikipedia relationship. Search by name instead.
+  const searchOrigin = 'https://en.wikipedia.org';
+  const subjectType = artist.type === 'Group' ? 'band' : 'musician';
+  const searchText = [artist.name, artist.disambiguation, subjectType]
+    .filter(Boolean)
+    .join(' ');
+
+  try {
+    const params = new URLSearchParams({
+      action: 'query',
+      format: 'json',
+      origin: '*',
+      generator: 'search',
+      gsrsearch: searchText,
+      gsrlimit: '5',
+      prop: 'pageimages',
+      piprop: 'thumbnail',
+      pithumbsize: '500',
+    });
+    const response = await fetch(`${searchOrigin}/w/api.php?${params}`);
+    if (!response.ok) return undefined;
+
+    const data = await response.json();
+    const pages = Object.values(data.query?.pages || {}) as Array<{
+      title?: string;
+      thumbnail?: { source?: string };
+    }>;
+    const matchingPage = pages.find(
+      (page) =>
+        page.thumbnail?.source &&
+        page.title?.toLowerCase().includes(artist.name.toLowerCase())
+    );
+    return matchingPage?.thumbnail?.source ||
+      pages.find((page) => page.thumbnail?.source)?.thumbnail?.source;
+  } catch {
+    return undefined;
+  }
 }
 
 function getGroups(artist: ArtistResponse): Artist[] {
@@ -176,6 +277,34 @@ function getTimelineScale(group: Group) {
   return { startYear, endYear };
 }
 
+function ExternalLinkIcon() {
+  return (
+    <svg
+      className="external-link-icon"
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        d="M9 2h5v5M14 2 7 9"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M12 9v4a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export default function App() {
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<Artist[]>([]);
@@ -193,6 +322,7 @@ export default function App() {
   });
   const [viewMode, setViewMode] = useState<'list' | 'graph'>('list');
   const [graphRoot, setGraphRoot] = useState<Artist | null>(null);
+  const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
 
   // Search artists
   useEffect(() => {
@@ -281,6 +411,13 @@ export default function App() {
           if (i > 0) await wait(1100);
 
           const data = await fetchArtist(selected[i].id);
+          const artistImage = await fetchWikipediaImage(data);
+          if (artistImage) {
+            setImageUrls((current) => ({
+              ...current,
+              [selected[i].id]: artistImage,
+            }));
+          }
           artistGroupLists.push(
             selected[i].type === 'Group' ? [selected[i]] : getGroups(data)
           );
@@ -340,9 +477,17 @@ export default function App() {
 
           try {
             const details = await fetchArtist(uniqueGroups[i].id);
+            const groupImage = await fetchWikipediaImage(details);
+            if (groupImage) {
+              setImageUrls((current) => ({
+                ...current,
+                [uniqueGroups[i].id]: groupImage,
+              }));
+            }
 
             detailedGroups.push({
               ...uniqueGroups[i],
+              imageUrl: groupImage,
               beginDate:
                 details['life-span']?.begin ||
                 uniqueGroups[i]['life-span']?.begin,
@@ -442,6 +587,9 @@ export default function App() {
         <div className="subtitle">
           Discover musical connections.
         </div>
+        <p className="intro">
+          Explore how artists connect through bands and shared line-ups. Search for an artist or band to get started.
+        </p>
       </header>
 
       <section className="search-section">
@@ -493,14 +641,36 @@ export default function App() {
           )}
 
           {selected.map((artist) => (
+            <span className="selected-artist" key={artist.id}>
             <button
               className="tag"
-              key={artist.id}
+              type="button"
               onClick={() => removeArtist(artist.id)}
               title="Remove artist"
             >
+              {imageUrls[artist.id] ? (
+                <img
+                  className="tag-image"
+                  src={imageUrls[artist.id]}
+                  alt=""
+                  loading="lazy"
+                />
+              ) : (
+                <span className="tag-image-fallback" aria-hidden="true">♫</span>
+              )}
               {artist.name} ×
             </button>
+            <a
+              className="tag-link"
+              href={`https://musicbrainz.org/artist/${artist.id}`}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={`Open ${artist.name} on MusicBrainz`}
+              title={`Open ${artist.name} on MusicBrainz`}
+            >
+              <ExternalLinkIcon />
+            </a>
+          </span>
           ))}
         </div>
       </section>
@@ -592,7 +762,16 @@ export default function App() {
           {Groups.map((group) => (
             <article className="Group-card" key={group.id}>
               <div className="Group-header">
-                <div className="Group-icon">♫</div>
+                {imageUrls[group.id] || group.imageUrl ? (
+                  <img
+                    className="Group-image"
+                    src={imageUrls[group.id] || group.imageUrl}
+                    alt={`${group.name} band`}
+                    loading="lazy"
+                  />
+                ) : (
+                  <div className="Group-icon" aria-hidden="true">♫</div>
+                )}
                 <div className="Group-info">
                   <h3>{group.name}</h3>
                   <span>
@@ -606,7 +785,8 @@ export default function App() {
                   rel="noreferrer"
                   className="mb-link"
                 >
-                  ↗
+                  <span>MusicBrainz</span>
+                  <ExternalLinkIcon />
                 </a>
               </div>
 
@@ -614,14 +794,6 @@ export default function App() {
                 <span className="Group-founded">
                   Formed <strong>{formatYear(group.beginDate)}</strong>
                 </span>
-                <a
-                  href={`https://musicbrainz.org/artist/${group.id}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="timeline-source"
-                >
-                  Dates from MusicBrainz
-                </a>
               </div>
 
               {group.members.some(
