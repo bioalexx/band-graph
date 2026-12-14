@@ -582,13 +582,10 @@ export default function App() {
     <main className="app">
       <header className="header">
         <div className="logo">
-          ◉ <span>BandGraph</span>
-        </div>
-        <div className="subtitle">
-          Discover musical connections.
+        <span>BandGraph</span>
         </div>
         <p className="intro">
-          Explore how artists connect through bands and shared line-ups. Search for an artist or band to get started.
+          Search for an artist or band and find who played together. Add artists to find their common bands.
         </p>
       </header>
 
