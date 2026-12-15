@@ -191,7 +191,6 @@ function drawNode(
   context.textBaseline = 'top';
 
   const labelY = y + radius + 4 / globalScale;
-  const textWidth = context.measureText(label).width;
 
   // Dark outline for readability on any background.
   context.lineJoin = 'round';
@@ -211,6 +210,7 @@ export default function GraphView({
   root: Artist;
   onSelect: (artist: Artist) => void;
   imageUrls: Record<string, string>;
+  onAdd: (artist: Artist) => void;
 }) {
   const graphRef = useRef<any>(null);
   const imageCache = useRef<Map<string, HTMLImageElement>>(new Map());
