@@ -1,44 +1,21 @@
 import { useEffect, useState } from 'react';
 import './App.css';
 import GraphView from './GraphView';
+import {
+  fetchArtist,
+  musicBrainzFetch,
+  type Artist,
+  type ArtistResponse,
+} from './musicBrainz';
 
 const API = 'https://musicbrainz.org/ws/2';
 
-type Artist = {
-  id: string;
-  name: string;
-  type?: string;
-  country?: string;
-  disambiguation?: string;
-  imageUrl?: string;
-  'life-span'?: {
-    begin?: string;
-    end?: string;
-    ended?: boolean;
-  };
-};
+
 
 type Member = Artist & {
   beginDate?: string;
   endDate?: string;
   ended?: boolean;
-};
-
-type Relation = {
-  type?: string;
-  direction?: string;
-  'target-type'?: string;
-  artist?: Artist;
-  begin?: string;
-  end?: string;
-  ended?: boolean;
-  url?: {
-    resource?: string;
-  };
-};
-
-type ArtistResponse = Artist & {
-  relations?: Relation[];
 };
 
 type Group = Artist & {
@@ -55,52 +32,6 @@ type Activity = {
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-let requestQueue: Promise<unknown> = Promise.resolve();
-let lastRequestAt = 0;
-
-function musicBrainzFetch(url: string): Promise<Response> {
-  const request = requestQueue.then(async () => {
-    const delay = Math.max(0, 1100 - (Date.now() - lastRequestAt));
-
-    if (delay > 0) await wait(delay);
-
-    lastRequestAt = Date.now();
-
-    let response = await fetch(url, {
-      headers: { Accept: 'application/json' },
-    });
-
-    if (response.status === 503 || response.status === 429) {
-      await wait(2500);
-      lastRequestAt = Date.now();
-
-      response = await fetch(url, {
-        headers: { Accept: 'application/json' },
-      });
-    }
-
-    return response;
-  });
-
-  requestQueue = request.then(
-    () => undefined,
-    () => undefined
-  );
-
-  return request;
-}
-
-async function fetchArtist(id: string): Promise<ArtistResponse> {
-  const response = await musicBrainzFetch(
-    `${API}/artist/${id}?inc=artist-rels+url-rels&fmt=json`
-  );
-
-  if (!response.ok) {
-    throw new Error(`MusicBrainz error: ${response.status}`);
-  }
-
-  return response.json();
-}
 
 
 async function fetchWikipediaImage(artist: ArtistResponse | Artist): Promise<string | undefined> {
@@ -842,9 +773,15 @@ export default function App() {
 
                       return (
                         <div className="timeline-row" key={member.id}>
-                          <span className="timeline-member-name">
+                          <button
+                            type="button"
+                            className="member-chip timeline-member-chip"
+                            onClick={() => addArtist(member)}
+                            title={`Add ${member.name} to comparison`}
+                          >
                             {member.name}
-                          </span>
+                            <span className="member-add">+</span>
+                          </button>
                           <div className="timeline-track">
                             {startYear !== null ? (
                               <div
@@ -882,27 +819,6 @@ export default function App() {
                   </div>
                 </div>
               )}
-              <div className="Group-members">
-                <span className="members-label">MEMBERS</span>
-                {group.members.length > 0 ? (
-                  <div className="member-list">
-                    {group.members.map((member) => (
-                      <button
-                        type="button"
-                        className="member-chip"
-                        key={member.id}
-                        onClick={() => addArtist(member)}
-                        title={`Explore ${member.name}`}
-                      >
-                        {member.name}
-                        <span className="member-add">+</span>
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <span className="empty">No member details available.</span>
-                )}
-              </div>
             </article>
           ))}
 
@@ -914,9 +830,11 @@ export default function App() {
         {viewMode === 'graph' &&
           (graphRoot ? (
             <GraphView
-              root={graphRoot}
-              onSelect={(artist) => setGraphRoot(artist)}
-            />
+            root={graphRoot}
+            imageUrls={imageUrls}
+            onSelect={(artist) => setGraphRoot(artist)}
+            onAdd={addArtist}
+          />
           ) : (
             <p className="empty">
               Select an Artist or Group to explore the graph.
