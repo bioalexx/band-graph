@@ -326,7 +326,6 @@ useEffect(() => {
   return (
     <section className="graph-view" aria-label="Artist relationship graph">
       <div className="graph-canvas">
-      <div className="graph-canvas">
         <button
           type="button"
           className="graph-reset-button"
