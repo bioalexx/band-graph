@@ -516,7 +516,8 @@ export default function App() {
         <span>BandGraph</span>
         </div>
         <p className="intro">
-          Search for an artist or band and find who played together. Add artists to find their common bands.
+          Search for an artist or band and find who played together.<br />
+          Add artists to find their common bands.
         </p>
       </header>
 
