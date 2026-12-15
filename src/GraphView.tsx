@@ -325,52 +325,42 @@ useEffect(() => {
 
   return (
     <section className="graph-view" aria-label="Artist relationship graph">
-      <div className="graph-toolbar">
-        <div>
-          <strong>Relationship graph</strong>
-          <span>
-            {root.type === 'Group'
-              ? 'Members and their other bands'
-              : 'Bands and their members'}
-          </span>
-        </div>
-
-        <div className="graph-toolbar-actions">
-          <span className="graph-root-type">
-            {root.type === 'Group' ? 'Band' : root.type || 'Artist'}
-          </span>
-
-          <button
-            type="button"
-            className="graph-reset-button"
-            onClick={resetLayout}
-            disabled={data.loading || data.graph.nodes.length <= 1}
-          >
-            Reset layout
-          </button>
-        </div>
-      </div>
-
-      {data.loading && (
-        <p className="graph-status">
-          Building the graph and loading relationships…
-        </p>
-      )}
-
-      {data.error && (
-        <p className="graph-status graph-error">{data.error}</p>
-      )}
-
-      {!data.loading &&
-        !data.error &&
-        data.graph.nodes.length <= 1 && (
-          <p className="graph-status">
-            No related Artists or Bands found.
-          </p>
-        )}
-
       <div className="graph-canvas">
-        {!data.loading && data.graph.nodes.length > 1 && (
+      <div className="graph-canvas">
+        <button
+          type="button"
+          className="graph-reset-button"
+          onClick={resetLayout}
+          disabled={data.loading || data.graph.nodes.length <= 1}
+        >
+          <span aria-hidden="true">↺</span>
+          Reset layout
+        </button>
+  
+        {data.loading && (
+          <div className="graph-loading">
+            <span className="graph-loading-text">
+              Building graph
+              <span className="loading-dots">...</span>
+            </span>
+            <span className="graph-loading-subtitle">
+              Discovering artist connections
+            </span>
+          </div>
+        )}
+  
+        {data.error && (
+          <p className="graph-status graph-error">{data.error}</p>
+        )}
+  
+        {!data.loading &&
+          !data.error &&
+          data.graph.nodes.length <= 1 && (
+            <p className="graph-status">
+              No related Artists or Bands found.
+            </p>
+          )}
+          {!data.loading && data.graph.nodes.length > 1 && (
           <ForceGraph2D
             key={resetKey}
             ref={graphRef}
