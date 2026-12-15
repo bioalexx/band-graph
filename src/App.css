@@ -884,3 +884,151 @@ footer {
     margin-left: auto;
   }
 }
+/* Member pills inside the timeline */
+
+.timeline-row {
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.timeline-member-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 30px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid #45416f;
+  background: #292747;
+  color: #c6c4ff;
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.timeline-member-chip:hover {
+  background: #403c70;
+  border-color: #8d87ec;
+  transform: translateY(-1px);
+}
+
+.timeline-member-chip .member-add {
+  margin-left: 7px;
+  color: #b9ea99;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* Graph canvas and integrated controls */
+
+.graph-canvas {
+  position: relative;
+  min-height: 480px;
+  overflow: hidden;
+}
+
+.graph-reset-button {
+  position: absolute;
+  z-index: 5;
+  top: 14px;
+  right: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border: 1px solid rgba(185, 234, 153, 0.35);
+  border-radius: 9px;
+  background: rgba(25, 32, 39, 0.88);
+  color: #b9ea99;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.graph-reset-button:hover:not(:disabled) {
+  background: rgba(75, 105, 61, 0.8);
+  border-color: #b9ea99;
+}
+
+.graph-reset-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.graph-reset-button span {
+  font-size: 18px;
+  line-height: 1;
+}
+
+/* Animated graph loading message */
+
+.graph-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.graph-loading-text {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  background: linear-gradient(
+    100deg,
+    #929ab2 15%,
+    #b9ea99 35%,
+    #ffffff 50%,
+    #b9ea99 65%,
+    #929ab2 85%
+  );
+  background-size: 250% auto;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: graph-loading-wave 2.2s linear infinite;
+}
+
+.graph-loading-subtitle {
+  color: #929ab2;
+  font-size: 12px;
+  letter-spacing: 0.4px;
+}
+
+.loading-dots {
+  display: inline-block;
+  width: 20px;
+  overflow: hidden;
+  vertical-align: bottom;
+  animation: graph-dots 1.2s steps(4, end) infinite;
+}
+
+@keyframes graph-loading-wave {
+  to {
+    background-position: -250% center;
+  }
+}
+
+@keyframes graph-dots {
+  0% { width: 0; }
+  100% { width: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .graph-loading-text,
+  .loading-dots {
+    animation: none;
+  }
+}
